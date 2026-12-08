@@ -29,7 +29,7 @@ concurrency:
 jobs:
   backend-tests:
     name: Spring Boot tests (myapp-jpa-server)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     defaults:
       run:
@@ -52,7 +52,7 @@ jobs:
 
   client-build:
     name: Angular build (myapp-client)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     defaults:
       run:
