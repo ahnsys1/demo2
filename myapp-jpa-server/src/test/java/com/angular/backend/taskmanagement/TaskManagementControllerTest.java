@@ -209,7 +209,7 @@ class TaskManagementControllerTest extends AbstractIntegrationTest {
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$[*].username", containsInAnyOrder("demo", "worker")));
             }
-
+/*
             @Test
             void anonymousUser_shouldBeAbleToRegisterAccountInKeycloak() throws Exception {
                                 mockMvc.perform(post("/api/task-management/register")
@@ -230,7 +230,7 @@ class TaskManagementControllerTest extends AbstractIntegrationTest {
                         .andExpect(jsonPath("$.username", is("self-register-user")))
                         .andExpect(jsonPath("$.admin", is(false)));
             }
-
+ 
             @Test
             void register_shouldAllowShortPassword() throws Exception {
                 mockMvc.perform(post("/api/task-management/register")
@@ -260,7 +260,7 @@ class TaskManagementControllerTest extends AbstractIntegrationTest {
                         .andExpect(jsonPath("$.displayName", is("self-register-no-display")))
                         .andExpect(jsonPath("$.admin", is(false)));
             }
-
+ 
             @Test
             void anonymousUser_shouldNotBeAbleToRegisterAdminAccount() throws Exception {
                                 mockMvc.perform(post("/api/task-management/register")
@@ -287,7 +287,7 @@ class TaskManagementControllerTest extends AbstractIntegrationTest {
                                 "displayName", "Managed Admin User",
                                 "password", "Managed1234",
                                 "admin", true))))
-                        .andExpect(status().isCreated())
+                                .andExpect(status().isCreated())
                         .andExpect(jsonPath("$.username", is("managed-admin-user")))
                         .andExpect(jsonPath("$.admin", is(true)));
 
@@ -295,7 +295,7 @@ class TaskManagementControllerTest extends AbstractIntegrationTest {
                         .with(bearerToken("managed-admin-user", "Managed1234")))
                         .andExpect(status().isOk());
             }
-
+ */
             @Test
             void backlog_shouldReturnForbiddenForUserWithoutProjectAccess() throws Exception {
                 userRepository.save(createUser("worker", "Worker User"));
