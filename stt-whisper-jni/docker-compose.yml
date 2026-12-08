@@ -1,0 +1,15 @@
+services:
+  stt-whisper-jni:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: demo-projects/stt-whisper-jni:1.0.0
+    environment:
+      STT_LANGUAGE: ${STT_LANGUAGE:-cs}
+      STT_MODEL: ${STT_MODEL:-small}
+      STT_MODEL_DIR: /models
+    volumes:
+      - ./audio:/audio:ro
+      - ./models:/models
+      - ./output:/output
+    command: ["--help"]

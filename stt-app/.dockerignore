@@ -1,0 +1,8 @@
+target/
+.venv/
+audio/*
+!audio/.gitkeep
+output/
+*.log
+.idea/
+*.iml

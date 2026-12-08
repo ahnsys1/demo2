@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: listek-backend
+  namespace: listek
+  labels:
+    app: listek-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: listek-backend
+  template:
+    metadata:
+      labels:
+        app: listek-backend
+    spec:
+      containers:
+        - name: listek-backend
+          image: listek-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: listek-config
+            - secretRef:
+                name: listek-secret
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: listek-backend
+  namespace: listek
+spec:
+  type: ClusterIP
+  selector:
+    app: listek-backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

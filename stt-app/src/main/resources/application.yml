@@ -1,0 +1,21 @@
+spring:
+  main:
+    web-application-type: none
+    banner-mode: off
+
+logging:
+  level:
+    root: ERROR
+    cz.demo.sttapp: WARN
+
+stt:
+  python-executable: ${STT_PYTHON:python3}
+  script-path: ${STT_SCRIPT_PATH:scripts/transcribe.py}
+  model: ${STT_MODEL:small}
+  model-dir: ${STT_MODEL_DIR:./models}
+  language: ${STT_LANGUAGE:cs}
+  device: ${STT_DEVICE:cpu}
+  compute-type: ${STT_COMPUTE_TYPE:int8}
+  beam-size: ${STT_BEAM_SIZE:5}
+  vad-filter: ${STT_VAD_FILTER:true}
+  timeout-seconds: ${STT_TIMEOUT_SECONDS:600}

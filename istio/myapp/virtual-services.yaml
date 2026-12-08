@@ -1,0 +1,110 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: myapp-client-vs
+  namespace: myapp
+spec:
+  hosts:
+    - "myapp.local"
+  gateways:
+    - myapp-gateway
+  http:
+    - name: client-canary-header
+      match:
+        - headers:
+            X-Canary:
+              exact: "always"
+      route:
+        - destination:
+            host: myapp-client
+            subset: canary
+            port:
+              number: 80
+      timeout: 30s
+      retries:
+        attempts: 2
+        perTryTimeout: 10s
+        retryOn: 5xx,connect-failure,refused-stream
+    - name: client-canary-weight
+      route:
+        - destination:
+            host: myapp-client
+            subset: stable
+            port:
+              number: 80
+          weight: 90
+        - destination:
+            host: myapp-client
+            subset: canary
+            port:
+              number: 80
+          weight: 10
+      timeout: 30s
+      retries:
+        attempts: 2
+        perTryTimeout: 10s
+        retryOn: 5xx,connect-failure,refused-stream
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: keycloak-vs
+  namespace: myapp
+spec:
+  hosts:
+    - "keycloak.myapp.local"
+  gateways:
+    - myapp-gateway
+  http:
+    - name: keycloak-auth
+      route:
+        - destination:
+            host: keycloak
+            port:
+              number: 8080
+      timeout: 30s
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: backend-internal-vs
+  namespace: myapp
+spec:
+  hosts:
+    - backend
+  http:
+    - name: backend-canary-header
+      match:
+        - headers:
+            X-Canary:
+              exact: "always"
+      route:
+        - destination:
+            host: backend
+            subset: canary
+            port:
+              number: 9090
+      timeout: 30s
+      retries:
+        attempts: 3
+        perTryTimeout: 10s
+        retryOn: 5xx,connect-failure,refused-stream
+    - name: backend-canary-weight
+      route:
+        - destination:
+            host: backend
+            subset: stable
+            port:
+              number: 9090
+          weight: 90
+        - destination:
+            host: backend
+            subset: canary
+            port:
+              number: 9090
+          weight: 10
+      timeout: 30s
+      retries:
+        attempts: 3
+        perTryTimeout: 10s
+        retryOn: 5xx,connect-failure,refused-stream

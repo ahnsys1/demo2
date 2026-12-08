@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.py[cod]
+output/
+audio/
+models/
+.git/

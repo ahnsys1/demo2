@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: listek-frontend
+  namespace: listek
+  labels:
+    app: listek-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: listek-frontend
+  template:
+    metadata:
+      labels:
+        app: listek-frontend
+    spec:
+      containers:
+        - name: listek-frontend
+          image: listek-frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: BACKEND_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: listek-config
+                  key: BACKEND_URL
+            - name: ADMIN_BACKEND_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: listek-config
+                  key: ADMIN_BACKEND_URL
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: listek-frontend
+  namespace: listek
+spec:
+  type: ClusterIP
+  selector:
+    app: listek-frontend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

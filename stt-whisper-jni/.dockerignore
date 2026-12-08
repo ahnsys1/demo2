@@ -1,0 +1,7 @@
+target/
+models/
+audio/
+output/
+*.log
+.idea/
+*.iml

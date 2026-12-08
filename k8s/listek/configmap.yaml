@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: listek-config
+  namespace: listek
+data:
+  POSTGRES_DB: "listek"
+  POSTGRES_USER: "postgres"
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/listek"
+  SPRING_DATASOURCE_USERNAME: "postgres"
+  SPRING_CLOUD_VAULT_ENABLED: "false"
+  BACKEND_URL: "http://listek-backend:8080"
+  ADMIN_BACKEND_URL: "http://listek-admin:8090"

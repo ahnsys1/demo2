@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MORTAL KOMBAT — Retro 2P Arena</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="arcade-cabinet">
+    <header class="cabinet-top">
+      <div class="logo-wrap">
+        <span class="dragon-emblem" aria-hidden="true">🐉</span>
+        <h1>MORTAL KOMBAT</h1>
+        <span class="subtitle">1992 PC DOS EDITION · 2 HRÁČI</span>
+      </div>
+      <div class="top-controls">
+        <button id="btn-mode" type="button" class="arcade-btn">REŽIM: 2 HRÁČI</button>
+        <button id="btn-arena" type="button" class="arcade-btn">ARÉNA: COURTYARD</button>
+        <button id="btn-sound" type="button" class="arcade-btn">ZVUK: ZAP</button>
+        <button id="btn-crt" type="button" class="arcade-btn">CRT: ZAP</button>
+      </div>
+    </header>
+
+    <main class="screen-frame" id="screen-frame">
+      <canvas id="game" width="960" height="540" aria-label="Herní aréna Mortal Kombat"></canvas>
+      <div class="crt-overlay" id="crt-overlay" aria-hidden="true"></div>
+    </main>
+
+    <section class="controls-bar" aria-label="Ovládání pro dva hráče">
+      <div class="player-controls p1">
+        <h2>HRÁČ 1 (VLEVO)</h2>
+        <div class="keys-grid">
+          <span><kbd>A</kbd><kbd>D</kbd> Pohyb</span>
+          <span><kbd>W</kbd> Skok</span>
+          <span><kbd>S</kbd> Skrčení</span>
+          <span><kbd>F</kbd> High Punch</span>
+          <span><kbd>G</kbd> Low Punch</span>
+          <span><kbd>H</kbd> High Kick</span>
+          <span><kbd>V</kbd> Low Kick</span>
+          <span><kbd>E</kbd> Blok</span>
+          <span><kbd>R</kbd> Speciál / Finisher</span>
+          <span><kbd>S</kbd>+<kbd>F</kbd> Uppercut</span>
+        </div>
+      </div>
+
+      <div class="center-hints">
+        <div><kbd>ENTER</kbd> Potvrdit / Odveta</div>
+        <div><kbd>ESC</kbd> Výběr bojovníků</div>
+        <div><kbd>P</kbd> Pauza · <kbd>M</kbd> Zvuk</div>
+        <div class="tip">Tip: při <strong>FINISH HIM!</strong> stiskni <kbd>R</kbd> (P1) nebo <kbd>I</kbd>/<kbd>Num0</kbd> (P2) pro FATALITY!</div>
+      </div>
+
+      <div class="player-controls p2">
+        <h2>HRÁČ 2 (VPRAVO)</h2>
+        <div class="keys-grid">
+          <span><kbd>←</kbd><kbd>→</kbd> Pohyb</span>
+          <span><kbd>↑</kbd> Skok</span>
+          <span><kbd>↓</kbd> Skrčení</span>
+          <span><kbd>J</kbd> / <kbd>Num4</kbd> High Punch</span>
+          <span><kbd>K</kbd> / <kbd>Num5</kbd> Low Punch</span>
+          <span><kbd>L</kbd> / <kbd>Num6</kbd> High Kick</span>
+          <span><kbd>N</kbd> / <kbd>Num1</kbd> Low Kick</span>
+          <span><kbd>U</kbd> / <kbd>Num2</kbd> Blok</span>
+          <span><kbd>I</kbd> / <kbd>Num0</kbd> Speciál / Finisher</span>
+          <span><kbd>↓</kbd>+<kbd>J</kbd> Uppercut</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

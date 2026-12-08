@@ -1,0 +1,65 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: listek-public-vs
+  namespace: listek
+spec:
+  hosts:
+    - "listek.local"
+  gateways:
+    - listek-gateway
+  http:
+    - name: backend-api
+      match:
+        - uri:
+            prefix: /api/v1
+      route:
+        - destination:
+            host: listek-backend
+            port:
+              number: 8080
+      timeout: 30s
+      retries:
+        attempts: 3
+        perTryTimeout: 10s
+        retryOn: 5xx,connect-failure,refused-stream
+    - name: admin-api
+      match:
+        - uri:
+            prefix: /api/admin
+      route:
+        - destination:
+            host: listek-admin
+            port:
+              number: 8090
+      timeout: 30s
+      retries:
+        attempts: 3
+        perTryTimeout: 10s
+        retryOn: 5xx,connect-failure,refused-stream
+    - name: frontend
+      route:
+        - destination:
+            host: listek-frontend
+            port:
+              number: 3000
+      timeout: 30s
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: listek-manager-vs
+  namespace: listek
+spec:
+  hosts:
+    - "listek-manager.local"
+  gateways:
+    - listek-gateway
+  http:
+    - name: manager-ui
+      route:
+        - destination:
+            host: listek-manager
+            port:
+              number: 3000
+      timeout: 30s

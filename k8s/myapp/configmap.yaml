@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: myapp-config
+  namespace: myapp
+data:
+  POSTGRES_DB: "datatables"
+  POSTGRES_USER: "postgres"
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/datatables"
+  SPRING_DATASOURCE_USERNAME: "postgres"
+  SPRING_RABBITMQ_HOST: "rabbitmq"
+  SPRING_RABBITMQ_PORT: "5672"
+  SPRING_RABBITMQ_STOMP_PORT: "61613"
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://keycloak.myapp.local/realms/myrealm"
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/myrealm/protocol/openid-connect/certs"
+  KEYCLOAK_ADMIN_SERVER_URL: "http://keycloak:8080"
+  APP_EMPLOYEE_EXPORT_DIRECTORY: "/exports"
+  APP_EMPLOYEE_EXPORT_TIME_ZONE: "Europe/Prague"

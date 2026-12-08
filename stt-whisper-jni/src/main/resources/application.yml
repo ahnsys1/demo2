@@ -1,0 +1,16 @@
+spring:
+  main:
+    web-application-type: none
+    banner-mode: off
+
+logging:
+  level:
+    root: ERROR
+    cz.demo.sttwhisper: WARN
+
+stt:
+  model: ${STT_MODEL:small}
+  model-dir: ${STT_MODEL_DIR:models}
+  language: ${STT_LANGUAGE:cs}
+  use-gpu: ${STT_USE_GPU:false}
+  threads: ${STT_THREADS:0}

@@ -1,0 +1,14 @@
+services:
+  stt-nemo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: demo-projects/stt-nemo:1.0.0
+    volumes:
+      - ./audio:/audio:ro
+      - ./output:/output
+      - nemo-cache:/root/.cache/huggingface
+    command: ["--help"]
+
+volumes:
+  nemo-cache:

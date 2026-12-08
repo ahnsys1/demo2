@@ -1,0 +1,19 @@
+services:
+  stt-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: demo-projects/stt-app:1.0.0
+    environment:
+      STT_LANGUAGE: ${STT_LANGUAGE:-cs}
+      STT_MODEL: ${STT_MODEL:-small}
+      STT_DEVICE: ${STT_DEVICE:-cpu}
+      STT_COMPUTE_TYPE: ${STT_COMPUTE_TYPE:-int8}
+    volumes:
+      - ./audio:/audio:ro
+      - ./output:/output
+      - whisper-cache:/root/.cache/huggingface
+    command: ["--help"]
+
+volumes:
+  whisper-cache:

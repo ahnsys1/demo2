@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: listek-ingress
+  namespace: listek
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: listek.local
+      http:
+        paths:
+          - path: /api/v1
+            pathType: Prefix
+            backend:
+              service:
+                name: listek-backend
+                port:
+                  number: 8080
+          - path: /api/admin
+            pathType: Prefix
+            backend:
+              service:
+                name: listek-admin
+                port:
+                  number: 8090
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: listek-frontend
+                port:
+                  number: 3000
+    - host: listek-manager.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: listek-manager
+                port:
+                  number: 3000

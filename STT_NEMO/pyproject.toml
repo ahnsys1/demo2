@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stt-nemo"
+version = "1.0.0"
+description = "Czech Speech-to-Text CLI application powered by NVIDIA NeMo ASR"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "nemo_toolkit[asr]>=2.0.0",
+    "torch>=2.2.0",
+    "sounddevice>=0.4.6",
+    "soundfile>=0.12.1",
+    "numpy>=1.26.0",
+]
+
+[project.scripts]
+stt-nemo = "stt_nemo.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

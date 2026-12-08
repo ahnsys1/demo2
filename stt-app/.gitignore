@@ -1,0 +1,6 @@
+target/
+.venv/
+output/
+*.log
+.idea/
+*.iml
