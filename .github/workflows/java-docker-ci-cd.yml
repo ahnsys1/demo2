@@ -113,6 +113,7 @@ jobs:
             type=raw,value=stable,enable=${{ github.ref == 'refs/heads/main' }}
             type=raw,value=canary,enable=${{ github.ref == 'refs/heads/canary_development' }}
 
+
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
