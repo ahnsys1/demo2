@@ -1,126 +1,160 @@
+# Název workflow, který se zobrazuje v GitHub Actions.
 name: Java Docker CI/CD
 
+# Události, které workflow spouštějí.
 on:
+  # Spuštění po pushi do určené větve.
   push:
+    # Workflow reaguje pouze na změny v těchto větvích.
     branches:
-      - main
-      - canary_development
+      - main # Hlavní, stabilní větev.
+      - canary_development # Větev pro průběžnou/canary verzi.
+    # Push musí zároveň změnit alespoň jednu z uvedených cest.
     paths:
-      - "myapp-client/**"
-      - "myapp-jpa-server/**"
-      - ".github/workflows/java-docker-ci-cd.yml"
+      - "myapp-client/**" # Soubory Angular klienta.
+      - "myapp-jpa-server/**" # Soubory Spring Boot backendu.
+      - ".github/workflows/java-docker-ci-cd.yml" # Změna tohoto workflow.
+  # Umožňuje ruční spuštění z karty Actions v GitHubu.
   workflow_dispatch:
 
+# Oprávnění tokenu GITHUB_TOKEN pro celý workflow.
 permissions:
-  contents: read
-  packages: write
+  contents: read # Umožňuje checkout a čtení zdrojového kódu.
+  packages: write # Umožňuje publikovat Docker image do GHCR.
 
+# Pravidla pro souběžná spuštění workflow.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }} # Oddělená skupina pro workflow a větev/tag.
+  cancel-in-progress: true # Zruší starší běh stejné skupiny, pokud začne nový.
 
+# Jednotlivé úlohy workflow.
 jobs:
+  # Ověření a sestavení Java backendu.
   backend-tests:
-    name: Spring Boot tests (myapp-jpa-server)
-    runs-on: ubuntu-latest
+    name: Spring Boot tests (myapp-jpa-server) # Název úlohy v přehledu Actions.
+    runs-on: ubuntu-latest # Úloha běží na GitHub-hosted Ubuntu runneru.
 
+    # Výchozí adresář pro shellové příkazy v této úloze.
     defaults:
       run:
-        working-directory: myapp-jpa-server
+        working-directory: myapp-jpa-server # Maven příkazy se spouštějí v backendu.
 
+    # Kroky backendové úlohy, provádějí se postupně.
     steps:
+      # Stáhne zdrojový kód repozitáře na runner.
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Nainstaluje a nastaví Java 17.
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
-          cache: maven
-          cache-dependency-path: myapp-jpa-server/pom.xml
+          distribution: temurin # Distribuce JDK od Eclipse Temurin.
+          java-version: "17" # Verze Javy pro build.
+          cache: maven # Zapne cache Maven závislostí mezi běhy.
+          cache-dependency-path: myapp-jpa-server/pom.xml # Podle tohoto souboru se cache obnoví při změně závislostí.
 
+      # Sestaví Maven projekt; parametr -DskipTests=true testy přeskočí.
       - name: Run Maven tests
         run: chmod +x mvnw && ./mvnw -DskipTests=true package
 
+  # Instalace závislostí a build Angular klienta.
   client-build:
-    name: Angular build (myapp-client)
-    runs-on: ubuntu-latest
+    name: Angular build (myapp-client) # Název úlohy v přehledu Actions.
+    runs-on: ubuntu-latest # Úloha běží na GitHub-hosted Ubuntu runneru.
 
+    # Výchozí adresář pro shellové příkazy v této úloze.
     defaults:
       run:
-        working-directory: myapp-client
+        working-directory: myapp-client # npm příkazy se spouštějí v klientské aplikaci.
 
+    # Kroky klientské úlohy, provádějí se postupně.
     steps:
+      # Stáhne zdrojový kód repozitáře na runner.
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Nainstaluje a nastaví Node.js.
       - name: Set up Node.js 26
         uses: actions/setup-node@v4
         with:
-          node-version: "26"
-          cache: npm
-          cache-dependency-path: myapp-client/package-lock.json
+          node-version: "26" # Verze Node.js pro build.
+          cache: npm # Zapne cache npm balíčků mezi běhy.
+          cache-dependency-path: myapp-client/package-lock.json # Cache se obnoví při změně lockfile.
 
+      # Nainstaluje přesné verze závislostí z package-lock.json.
       - name: Install dependencies
         run: npm ci
 
+      # Spustí build příkaz definovaný v package.json.
       - name: Build Angular application
         run: npm run build
 
+  # Sestavení a publikace Docker image; čeká na obě předchozí úlohy.
   build-images:
-    name: Build and publish Docker images
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    name: Build and publish Docker images # Název úlohy v přehledu Actions.
+    if: github.event_name != 'pull_request' # Nepublikuje image při pull requestu.
+    runs-on: ubuntu-latest # Úloha běží na GitHub-hosted Ubuntu runneru.
+    # Sestavování image začne až po úspěšném dokončení těchto úloh.
     needs:
-      - backend-tests
-      - client-build
+      - backend-tests # Backend musí být sestaven.
+      - client-build # Klient musí být sestaven.
 
+    # Nastavení paralelního sestavení více image.
     strategy:
-      fail-fast: false
+      fail-fast: false # Chyba u jedné image nezruší sestavování druhé.
       matrix:
+        # Každá položka vytvoří samostatné spuštění této úlohy.
         include:
+          # Konfigurace image Spring Boot backendu.
           - name: myapp-jpa-server
-            context: myapp-jpa-server
-            dockerfile: myapp-jpa-server/Dockerfile
-            image: myapp-jpa-server
+            context: myapp-jpa-server # Build context předaný Dockeru.
+            dockerfile: myapp-jpa-server/Dockerfile # Dockerfile backendu.
+            image: myapp-jpa-server # Název image v GHCR.
+          # Konfigurace image Angular klienta.
           - name: myapp-client
-            context: myapp-client
-            dockerfile: myapp-client/Dockerfile
-            image: myapp-client
+            context: myapp-client # Build context předaný Dockeru.
+            dockerfile: myapp-client/Dockerfile # Dockerfile klienta.
+            image: myapp-client # Název image v GHCR.
 
+    # Kroky pro sestavení a publikaci každé image.
     steps:
+      # Stáhne zdrojový kód repozitáře na runner.
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Připraví Docker Buildx pro sestavení image.
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      # Přihlásí se k GitHub Container Registry pomocí tokenu workflow.
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: ghcr.io # Adresa GitHub Container Registry.
+          username: ${{ github.actor }} # Uživatel, který spustil workflow.
+          password: ${{ secrets.GITHUB_TOKEN }} # Krátkodobý token s oprávněním packages: write.
 
+      # Vypočítá názvy a tagy výsledné image.
       - name: Generate image metadata
-        id: meta
+        id: meta # ID kroku pro čtení jeho výstupů v dalších krocích.
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }} # Plný název image v GHCR.
+          # Tagy: commit SHA vždy, stable pro main a canary pro canary_development.
           tags: |
-            type=sha
-            type=raw,value=stable,enable=${{ github.ref == 'refs/heads/main' }}
-            type=raw,value=canary,enable=${{ github.ref == 'refs/heads/canary_development' }}
+            type=sha # Tag odvozený od identifikátoru commitu.
+            type=raw,value=stable,enable=${{ github.ref == 'refs/heads/main' }} # Tag stable pouze na větvi main.
+            type=raw,value=canary,enable=${{ github.ref == 'refs/heads/canary_development' }} # Tag canary pouze na canary větvi.
 
-
+      # Sestaví image a nahraje ji do GHCR.
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.dockerfile }}
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          context: ${{ matrix.context }} # Adresář se soubory pro sestavení.
+          file: ${{ matrix.dockerfile }} # Cesta k Dockerfile.
+          push: true # Po sestavení image publikuje do GHCR.
+          tags: ${{ steps.meta.outputs.tags }} # Použije tagy vytvořené krokem meta.
+          labels: ${{ steps.meta.outputs.labels }} # Přidá metadata labels vytvořené krokem meta.
+          cache-from: type=gha,scope=${{ matrix.name }} # Načte cache Buildx pro tuto image.
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }} # Uloží maximum vrstev do GitHub Actions cache.
