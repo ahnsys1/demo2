@@ -208,7 +208,7 @@ services:
     restart: always
 
   keycloak:
-    image: keycloak/keycloak:26.5.7
+    image: keycloak/keycloak:26.8.2
     command: ["start-dev", "--import-realm"]
     environment:
       - KC_HEALTH_ENABLED=true

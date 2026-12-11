@@ -45,7 +45,7 @@ public abstract class AbstractIntegrationTest {
 
         @SuppressWarnings("resource")
         @Container
-        static final KeycloakContainer keycloak = new KeycloakContainer("keycloak/keycloak:26.5.7")
+        static final KeycloakContainer keycloak = new KeycloakContainer("keycloak/keycloak:26.8.2")
                 .withRealmImportFile("keycloak/realm-export.json");
 
         @DynamicPropertySource
