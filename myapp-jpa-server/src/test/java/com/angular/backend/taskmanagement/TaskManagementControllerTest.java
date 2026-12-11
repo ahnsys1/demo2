@@ -212,11 +212,13 @@ class TaskManagementControllerTest extends AbstractIntegrationTest {
 
             @Test
             void anonymousUser_shouldBeAbleToRegisterAccountInKeycloak() throws Exception {
-                                mockMvc.perform(post("/api/task-management/register")
+                mockMvc.perform(post("/api/task-management/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "username", "self-register-user",
-                                "displayName", "Self Register User",
+                                "firstName", "Self",
+                                "lastName", "Register User",
+                                "email", "self-register-user@example.com",
                                 "password", "ValidPass12",
                                 "admin", false))))
                         .andExpect(status().isCreated())
@@ -237,7 +239,9 @@ class TaskManagementControllerTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "username", "weak-user",
-                                "displayName", "Weak User",
+                                "firstName", "Weak",
+                                "lastName", "User",
+                                "email", "weak-user@example.com",
                                 "password", "weak123",
                                 "admin", false))))
                         .andExpect(status().isCreated())
@@ -247,27 +251,31 @@ class TaskManagementControllerTest extends AbstractIntegrationTest {
             }
 
             @Test
-            void register_shouldFallbackDisplayNameToUsernameWhenDisplayNameIsBlank() throws Exception {
+            void register_shouldBuildDisplayNameFromFirstAndLastName() throws Exception {
                 mockMvc.perform(post("/api/task-management/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "username", "self-register-no-display",
-                                "displayName", "   ",
+                                "firstName", "Self Register",
+                                "lastName", "No Display",
+                                "email", "self-register-no-display@example.com",
                                 "password", "ValidPass12",
                                 "admin", false))))
                         .andExpect(status().isCreated())
                         .andExpect(jsonPath("$.username", is("self-register-no-display")))
-                        .andExpect(jsonPath("$.displayName", is("self-register-no-display")))
+                        .andExpect(jsonPath("$.displayName", is("Self Register No Display")))
                         .andExpect(jsonPath("$.admin", is(false)));
             }
 
             @Test
             void anonymousUser_shouldNotBeAbleToRegisterAdminAccount() throws Exception {
-                                mockMvc.perform(post("/api/task-management/register")
+                mockMvc.perform(post("/api/task-management/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "username", "blocked-admin-user",
-                                "displayName", "Blocked Admin User",
+                                "firstName", "Blocked",
+                                "lastName", "Admin User",
+                                "email", "blocked-admin-user@example.com",
                                 "password", "blocked123",
                                 "admin", true))))
                         .andExpect(status().isForbidden());
@@ -275,26 +283,30 @@ class TaskManagementControllerTest extends AbstractIntegrationTest {
 
             @Test
             void adminShouldBeAbleToCreateAdminUserInKeycloak() throws Exception {
-                                TaskManagementUser demoAdmin = createUser("demo", "Demo User");
-                                demoAdmin.setAdmin(true);
-                                userRepository.save(demoAdmin);
+                TaskManagementUser demoAdmin = createUser("demo", "Demo User");
+                demoAdmin.setAdmin(true);
+                userRepository.save(demoAdmin);
 
                 mockMvc.perform(post("/api/task-management/users")
                         .with(bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "username", "managed-admin-user",
-                                "displayName", "Managed Admin User",
+                                "firstName", "Managed",
+                                "lastName", "Admin User",
+                                "email", "managed-admin-user@example.com",
                                 "password", "Managed1234",
                                 "admin", true))))
-                                .andExpect(status().isCreated())
+                        .andExpect(status().isCreated())
                         .andExpect(jsonPath("$.username", is("managed-admin-user")))
+                        .andExpect(jsonPath("$.displayName", is("Managed Admin User")))
                         .andExpect(jsonPath("$.admin", is(true)));
 
                 mockMvc.perform(get("/api/task-management/admin/project-access")
                         .with(bearerToken("managed-admin-user", "Managed1234")))
                         .andExpect(status().isOk());
             }
+
             @Test
             void backlog_shouldReturnForbiddenForUserWithoutProjectAccess() throws Exception {
                 userRepository.save(createUser("worker", "Worker User"));
