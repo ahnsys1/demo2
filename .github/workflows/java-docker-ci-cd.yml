@@ -54,9 +54,9 @@ jobs:
           cache: maven # Zapne cache Maven závislostí mezi běhy.
           cache-dependency-path: myapp-jpa-server/pom.xml # Podle tohoto souboru se cache obnoví při změně závislostí.
 
-      # Sestaví Maven projekt; parametr -DskipTests=true testy přeskočí.
+      # Sestaví Maven projekt; spustí testy a vytvoří balíček.
       - name: Run Maven tests
-        run: chmod +x mvnw && ./mvnw -DskipTests=true package
+        run: chmod +x mvnw && ./mvnw clean package
 
   # Instalace závislostí a build Angular klienta.
   client-build:
