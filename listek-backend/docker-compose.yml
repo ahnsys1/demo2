@@ -1,11 +1,34 @@
 
 services:
   
+  postgres:
+    image: postgres:17.7
+    container_name: listek-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-listek}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+    networks:
+      - projects-network
+    ports:
+      - "5432:5432"
+    volumes:
+      - listek_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-listek}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
   listek-backend:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: listek-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - projects-network
     environment:
@@ -55,6 +78,11 @@ services:
       context: ../listek-admin
       dockerfile: Dockerfile
     container_name: listek-admin
+    depends_on:
+      postgres:
+        condition: service_healthy
+      listek-backend:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: ${DB_URL:?Use docker-compose-vault.sh to start the stack}
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:?Use docker-compose-vault.sh to start the stack}
@@ -64,9 +92,6 @@ services:
       SERVER_PORT: 8090
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    depends_on:
-      listek-backend:
-        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -sS http://localhost:8090/api/admin/health >/dev/null"]
       interval: 5s
@@ -99,6 +124,10 @@ services:
 
 
 
+
+volumes:
+  listek_postgres_data:
+    driver: local
 
 networks:
   projects-network:
