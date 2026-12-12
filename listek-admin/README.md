@@ -19,3 +19,10 @@ mvn spring-boot:run
 ```
 
 Backend běží na `http://localhost:8090`. Výchozí databáze je `jdbc:postgresql://localhost:5433/listek`; připojení lze změnit pomocí `DB_URL`, `DB_USERNAME` a `DB_PASSWORD`.
+
+
+
+#Prihlasni do admina
+username:admin
+password:admin123admin
+

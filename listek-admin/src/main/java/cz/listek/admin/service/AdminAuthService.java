@@ -2,6 +2,7 @@ package cz.listek.admin.service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.List;
@@ -23,6 +24,8 @@ import cz.listek.admin.repository.AdminUserRepository;
 @Service
 public class AdminAuthService {
 
+    private static final int SALT_BYTES = 12;
+
     private final AdminUserRepository userRepository;
     private final ConcurrentHashMap<String, String> sessions = new ConcurrentHashMap<>();
     private final SecureRandom random = new SecureRandom();
@@ -34,8 +37,7 @@ public class AdminAuthService {
     public AuthResponse login(LoginRequest request) {
         String username = request.username().trim();
         AdminUser user = userRepository.findById(username).orElseThrow(() -> invalidCredentials());
-        if (!MessageDigest.isEqual(user.getPasswordHash().getBytes(StandardCharsets.UTF_8),
-                request.password().getBytes(StandardCharsets.UTF_8))) {
+        if (!verifyPassword(request.password(), user.getPasswordHash())) {
             throw invalidCredentials();
         }
         String token = HexFormat.of().formatHex(random.generateSeed(32));
@@ -45,7 +47,7 @@ public class AdminAuthService {
 
     public void changePassword(String session, String password) {
         AdminUser user = userForSession(session);
-        user.changePassword(password);
+        user.changePassword(hashPassword(password));
         userRepository.save(user);
     }
 
@@ -68,7 +70,7 @@ public class AdminAuthService {
         }
         AdminUser user = new AdminUser(username, request.firstName().trim(), request.lastName().trim(),
                 request.birthNumber().trim(), request.email().trim(), request.street().trim(),
-                request.city().trim(), request.postalCode().trim(), request.password(), false);
+                request.city().trim(), request.postalCode().trim(), hashPassword(request.password()), false);
         userRepository.save(user);
         return toResponse(user);
     }
@@ -102,6 +104,38 @@ public class AdminAuthService {
     private void requireSession(String session) {
         if (sessions.get(session) == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Neplatná administrátorská relace");
+        }
+    }
+
+    private String hashPassword(String password) {
+        byte[] saltBytes = new byte[SALT_BYTES];
+        random.nextBytes(saltBytes);
+        String salt = HexFormat.of().formatHex(saltBytes);
+        return salt + ":" + md5Hex(salt, password);
+    }
+
+    private static boolean verifyPassword(String password, String storedHash) {
+        if (storedHash == null) {
+            return false;
+        }
+        int separator = storedHash.indexOf(':');
+        if (separator <= 0 || separator == storedHash.length() - 1) {
+            return false;
+        }
+        String salt = storedHash.substring(0, separator);
+        String expected = storedHash.substring(separator + 1);
+        String actual = md5Hex(salt, password);
+        return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+                actual.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String md5Hex(String salt, String password) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("MD5");
+            byte[] hashed = digest.digest((salt + ":" + password).getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hashed);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("MD5 is not available", exception);
         }
     }
 
