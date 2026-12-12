@@ -23,6 +23,7 @@ Backend běží na `http://localhost:8090`. Výchozí databáze je `jdbc:postgre
 
 
 #Prihlasni do admina
+```
 username:admin
 password:admin123admin
-
+```
