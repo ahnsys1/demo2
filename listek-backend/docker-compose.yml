@@ -1,7 +1,7 @@
 
 services:
   
-  postgres:
+  listek-postgres:
     image: postgres:17.7
     container_name: listek-postgres
     environment:
@@ -27,7 +27,7 @@ services:
       dockerfile: Dockerfile
     container_name: listek-backend
     depends_on:
-      postgres:
+      listek-postgres:
         condition: service_healthy
     networks:
       - projects-network
@@ -79,7 +79,7 @@ services:
       dockerfile: Dockerfile
     container_name: listek-admin
     depends_on:
-      postgres:
+      listek-postgres:
         condition: service_healthy
       listek-backend:
         condition: service_healthy

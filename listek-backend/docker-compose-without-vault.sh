@@ -1,7 +1,7 @@
 #!/bin/sh
 export DB_NAME=listek
 export DB_PASSWORD=password
-export DB_URL=jdbc:postgresql://postgres:5432/listek
+export DB_URL=jdbc:postgresql://listek-postgres:5432/listek
 export DB_USERNAME=postgres
 export VAULT_TOKEN=disabled
 

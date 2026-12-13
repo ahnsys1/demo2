@@ -20,14 +20,6 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-      keycloak:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      kibana:
-        condition: service_healthy
-      filebeat:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost/health"]
       interval: 30s
@@ -47,10 +39,14 @@ services:
     environment:
 #      - JAVA_TOOL_OPTIONS=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
       # Ensure your application is configured to connect to myapp-postgres
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${DATATABLES_DB_NAME:?Run with docker-compose-vault.sh}
-# Use service name 'postgres'
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://datatables-postgres:5432/${DATATABLES_DB_NAME:?Run with docker-compose-vault.sh}
+# Use the project-specific database service name
       - SPRING_DATASOURCE_USERNAME=${DATATABLES_DB_USERNAME:?Run with docker-compose-vault.sh}
       - SPRING_DATASOURCE_PASSWORD=${DATATABLES_DB_PASSWORD:?Run with docker-compose-vault.sh}
+      - DB_WAIT_HOST=datatables-postgres
+      - DB_WAIT_PORT=5432
+      - DB_WAIT_DATABASE=${DATATABLES_DB_NAME:?Run with docker-compose-vault.sh}
+      - DB_WAIT_USER=${DATATABLES_DB_USERNAME:?Run with docker-compose-vault.sh}
       - SPRING_RABBITMQ_HOST=rabbitmq
       - SPRING_RABBITMQ_PORT=5672
       - SPRING_RABBITMQ_USERNAME=${DATATABLES_RABBITMQ_USERNAME:?Run with docker-compose-vault.sh}
@@ -72,21 +68,18 @@ services:
       - projects-network
     restart: always
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:9090/actuator/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/actuator/health/db"]
       interval: 5s
       timeout: 3s
       retries: 12
       start_period: 30s
     depends_on:
-      postgres:
+      datatables-postgres:
         condition: service_healthy
       keycloak:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      kibana:
-        condition: service_healthy
-      
    
  # Elastic Stack (ELK)
   elasticsearch:
@@ -108,8 +101,8 @@ services:
       test: ["CMD-SHELL", "curl -sS --fail http://localhost:9200/_cluster/health || exit 1"]
       interval: 5s
       timeout: 5s
-      retries: 4
-      start_period: 5s
+      retries: 12
+      start_period: 30s
     networks:
       - projects-network
     
@@ -175,7 +168,7 @@ services:
     networks:
       - projects-network
     depends_on:
-      backend:
+      kibana:
         condition: service_healthy
 
   rabbitmq:
@@ -233,8 +226,9 @@ services:
       retries: 20
     restart: always
  
-  postgres:
+  datatables-postgres:
     image: postgres:17.7
+    container_name: datatables-postgres
     environment:
       - POSTGRES_USER=${DATATABLES_DB_USERNAME:?Run with docker-compose-vault.sh}
       - POSTGRES_PASSWORD=${DATATABLES_DB_PASSWORD:?Run with docker-compose-vault.sh}
@@ -244,10 +238,10 @@ services:
     networks:
       - projects-network
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data2:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "exec gosu \"$$(stat -c %u /proc/1)\" pg_isready -q -h /var/run/postgresql"]
-      interval: 60s
+      test: ["CMD-SHELL", "pg_isready -q -h datatables-postgres -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
       timeout: 5s
       retries: 5
     
@@ -264,7 +258,7 @@ volumes:
     driver: local
   rabbitmq_data:
     driver: local
-  postgres_data:
+  postgres_data2:
     driver: local
 
 
