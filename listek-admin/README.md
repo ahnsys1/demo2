@@ -1,5 +1,13 @@
 # listek-admin
 
+## Prihlasni do admina
+Aplikace bude dostupná na [http://localhost:3001](http://localhost:3001).
+
+```
+username=admin
+password=admin123admin
+```
+
 Spring Boot 4.1 backend pro interní administraci banky Lístek. Používá stejnou PostgreSQL databázi jako `listek-backend` a vlastní Flyway historii `flyway_schema_history_admin`.
 
 ## API
@@ -22,8 +30,3 @@ Backend běží na `http://localhost:8090`. Výchozí databáze je `jdbc:postgre
 
 
 
-#Prihlasni do admina
-```
-username:admin
-password:admin123admin
-```
