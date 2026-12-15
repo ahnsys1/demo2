@@ -1,0 +1,174 @@
+
+
+
+
+services:
+  myapp-client:
+    build:
+      context: ../myapp-client
+      dockerfile: Dockerfile
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "4200:80"
+    networks:
+      - projects-network
+    restart: always
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  backend:
+    build: .
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "9090:9090"
+#      - "5005:5005"
+    environment:
+#      - JAVA_TOOL_OPTIONS=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
+      # Ensure your application is configured to connect to myapp-postgres
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://datatables-postgres:5432/${DATATABLES_DB_NAME:?Run with docker-compose-vault.sh}
+# Use the project-specific database service name
+      - SPRING_DATASOURCE_USERNAME=${DATATABLES_DB_USERNAME:?Run with docker-compose-vault.sh}
+      - SPRING_DATASOURCE_PASSWORD=${DATATABLES_DB_PASSWORD:?Run with docker-compose-vault.sh}
+      - DB_WAIT_HOST=datatables-postgres
+      - DB_WAIT_PORT=5432
+      - DB_WAIT_DATABASE=${DATATABLES_DB_NAME:?Run with docker-compose-vault.sh}
+      - DB_WAIT_USER=${DATATABLES_DB_USERNAME:?Run with docker-compose-vault.sh}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=${DATATABLES_RABBITMQ_USERNAME:?Run with docker-compose-vault.sh}
+      - SPRING_RABBITMQ_PASSWORD=${DATATABLES_RABBITMQ_PASSWORD:?Run with docker-compose-vault.sh}
+      - SPRING_RABBITMQ_STOMP_PORT=61613
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=host.docker.internal:9094
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8180/realms/myrealm
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/myrealm/protocol/openid-connect/certs
+      - KEYCLOAK_ADMIN_SERVER_URL=http://keycloak:8080
+      - KEYCLOAK_ADMIN_USERNAME=${DATATABLES_KEYCLOAK_ADMIN_USERNAME:?Run with docker-compose-vault.sh}
+      - KEYCLOAK_ADMIN_PASSWORD=${DATATABLES_KEYCLOAK_ADMIN_PASSWORD:?Run with docker-compose-vault.sh}
+      - APP_EMPLOYEE_EXPORT_DIRECTORY=/host-home
+      - APP_EMPLOYEE_EXPORT_TIME_ZONE=Europe/Prague
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${HOME}:/host-home
+    networks:
+      - projects-network
+    restart: always
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/actuator/health/db"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    depends_on:
+      datatables-postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+   
+ 
+  rabbitmq:
+    image: rabbitmq:4.1.8
+    ports:
+      - "61613:61613"
+# STOMP port
+      - "5672:5672"
+# AMQP protocol port
+      - "15672:15672"
+# Management UI port
+      - "15674:15674"
+# web-stomp (WS) for browser clients
+    environment:
+      - RABBITMQ_DEFAULT_USER=${DATATABLES_RABBITMQ_USERNAME:?Run with docker-compose-vault.sh}
+      - RABBITMQ_DEFAULT_PASS=${DATATABLES_RABBITMQ_PASSWORD:?Run with docker-compose-vault.sh}
+      - RABBITMQ_MNESIA_BASE=/var/lib/rabbitmq
+      - RABBITMQ_ENABLED_PLUGINS=rabbitmq_stomp,rabbitmq_management,rabbitmq_web_stomp
+    volumes:
+      - ./rabbitmq:/etc/rabbitmq
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - projects-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
+    restart: always
+
+  keycloak:
+    image: keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      - KC_HEALTH_ENABLED=true
+      - KC_BOOTSTRAP_ADMIN_USERNAME=${DATATABLES_KEYCLOAK_ADMIN_USERNAME:?Run with docker-compose-vault.sh}
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=${DATATABLES_KEYCLOAK_ADMIN_PASSWORD:?Run with docker-compose-vault.sh}
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./src/main/resources/keycloak:/opt/keycloak/data/import:ro
+    networks:
+      - projects-network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep '200 OK' <&3"
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+    restart: always
+ 
+  datatables-postgres:
+    image: postgres:17.7
+    container_name: datatables-postgres
+    environment:
+      - POSTGRES_USER=${DATATABLES_DB_USERNAME:?Run with docker-compose-vault.sh}
+      - POSTGRES_PASSWORD=${DATATABLES_DB_PASSWORD:?Run with docker-compose-vault.sh}
+      - POSTGRES_DB=${DATATABLES_DB_NAME:?Run with docker-compose-vault.sh}
+    ports:
+      - "5432:5432"
+    networks:
+      - projects-network
+    volumes:
+      - postgres_data2:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h datatables-postgres -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    
+    restart: always
+
+volumes:
+  vault_data:
+    driver: local
+  keycloak_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+  postgres_data2:
+    driver: local
+
+
+networks:
+  projects-network:
+    external: true
