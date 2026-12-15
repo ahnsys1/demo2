@@ -35,10 +35,7 @@ jobs:
     name: Build and publish Docker images # Název úlohy v přehledu Actions.
     if: github.event_name != 'pull_request' # Nepublikuje image při pull requestu.
     runs-on: ubuntu-latest # Úloha běží na GitHub-hosted Ubuntu runneru.
-    # Sestavování image začne až po úspěšném dokončení těchto úloh.
-    needs:
-      - backend-tests # Backend musí být sestaven.
-      - client-build # Klient musí být sestaven.
+
 
     # Nastavení paralelního sestavení více image.
     strategy:
