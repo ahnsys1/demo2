@@ -65,7 +65,7 @@ jobs:
 
 
       - name: Run angular build script
-        run: cd ../myapp-client && ng build --prod
+        run: cd myapp-client && ng build --prod
 
       # Přihlásí se k GitHub Container Registry pomocí tokenu workflow.
       - name: Log in to GitHub Container Registry
