@@ -112,4 +112,4 @@ jobs:
           kubectl set image deployment/frontend \
             frontend=ghcr.io/${{ github.repository_owner }}/myapp-client:stable
           kubectl rollout status deployment/backend
-          kubectl rollout status deployment/frontend
+          kubectl rollout status deployment/frontend  
