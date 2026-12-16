@@ -102,8 +102,11 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           script: |
-            docker compose pull
-            docker compose up -d
+              cd /home/jan/Desktop/demo2
+              git pull origin main
+              cd myapp-jpa-server
+              docker compose pull
+              docker compose up -d
       
       - name: Deploy to Kubernetes
         run: |
