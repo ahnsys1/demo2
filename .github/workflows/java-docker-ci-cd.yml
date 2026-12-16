@@ -109,10 +109,15 @@ jobs:
               docker compose up -d
       
       - name: Deploy to Kubernetes
-        run: |
-          kubectl set image deployment/backend \
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            kubectl set image deployment/backend \
             backend=ghcr.io/${{ github.repository_owner }}/myapp-jpa-server:stable
-          kubectl set image deployment/frontend \
+            kubectl set image deployment/frontend \
             frontend=ghcr.io/${{ github.repository_owner }}/myapp-client:stable
-          kubectl rollout status deployment/backend
-          kubectl rollout status deployment/frontend  
+            kubectl rollout status deployment/backend
+            kubectl rollout status deployment/frontend  
