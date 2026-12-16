@@ -95,7 +95,7 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.name }} # Načte cache Buildx pro tuto image.
           cache-to: type=gha,mode=max,scope=${{ matrix.name }} # Uloží maximum vrstev do GitHub Actions cache.
 
-      - name: Deploy
+      - name: Deploy to docker compose
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.DEPLOY_HOST }}
