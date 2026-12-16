@@ -79,7 +79,6 @@ jobs:
           images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }} # Plný název image v GHCR.
           # Tagy: commit SHA vždy, stable pro main a canary pro canary_development.
           tags: |
-            # type=raw,value=1.0 # Tag odvozený od identifikátoru commitu.
             type=raw,value=stable,enable=${{ github.ref == 'refs/heads/main' }} # Tag stable pouze na větvi main.
             type=raw,value=canary,enable=${{ github.ref == 'refs/heads/canary_development' }} # Tag canary pouze na canary větvi.
 
