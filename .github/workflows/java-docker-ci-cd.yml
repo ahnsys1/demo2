@@ -8,7 +8,7 @@ on:
     # Workflow reaguje pouze na změny v těchto větvích.
     branches:
       - main # Hlavní, stabilní větev.
-      - canary_development # Větev pro průběžnou/canary verzi.
+    #  - canary_development # Větev pro průběžnou/canary verzi.
     # Push musí zároveň změnit alespoň jednu z uvedených cest.
     paths:
       - "myapp-client/**" # Soubory Angular klienta.
@@ -81,7 +81,7 @@ jobs:
           # Tagy: stable pro main a canary pro canary_development.
           tags: |
             type=raw,value=stable,enable=${{ github.ref == 'refs/heads/main' }} # Tag stable pouze na větvi main.
-            type=raw,value=canary,enable=${{ github.ref == 'refs/heads/canary_development' }} # Tag canary pouze na canary větvi.
+          #  type=raw,value=canary,enable=${{ github.ref == 'refs/heads/canary_development' }} # Tag canary pouze na canary větvi.
 
       # Sestaví image a nahraje ji do GHCR.
       - name: Build and push Docker image
@@ -104,5 +104,12 @@ jobs:
           script: |
             docker compose pull
             docker compose up -d
-            
-          
+      
+      - name: Deploy to Kubernetes
+        run: |
+          kubectl set image deployment/backend \
+            backend=ghcr.io/${{ github.repository_owner }}/myapp-jpa-server:stable
+          kubectl set image deployment/frontend \
+            frontend=ghcr.io/${{ github.repository_owner }}/myapp-client:stable
+          kubectl rollout status deployment/backend
+          kubectl rollout status deployment/frontend
