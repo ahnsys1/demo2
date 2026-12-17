@@ -46,9 +46,16 @@ spec:
       labels:
         app: postgres
     spec:
+      securityContext:
+        fsGroup: 999
       containers:
         - name: postgres
           image: postgres:17.7
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+          command: [/usr/local/bin/docker-entrypoint.sh]
+          args: [postgres]
           env:
             - name: POSTGRES_DB
               value: datatables
@@ -106,9 +113,16 @@ spec:
         app: rabbitmq
     spec:
       enableServiceLinks: false
+      securityContext:
+        fsGroup: 999
       containers:
         - name: rabbitmq
           image: rabbitmq:4.1.8
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+          command: [/usr/local/bin/docker-entrypoint.sh]
+          args: [rabbitmq-server]
           env:
             - name: RABBITMQ_DEFAULT_USER
               value: myuser
