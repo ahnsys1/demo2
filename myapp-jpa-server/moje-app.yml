@@ -5,6 +5,13 @@
 # docker build -t myapp-client:stable ../myapp-client
 # docker save myapp-jpa-server:stable myapp-client:stable | sudo k3s ctr images import -
 #
+#kubectl -n myapp-local create secret docker-registry ghcr-secret \
+#  --docker-server=ghcr.io \
+#  --docker-username=<GITHUB_USERNAME> \
+#  --docker-password=<GITHUB_TOKEN>
+#
+#
+#
 # Pouze před prvním nasazením (hesla zachovej po celou dobu existence dat):
 # kubectl create namespace myapp-local --dry-run=client -o yaml | kubectl apply -f -
 # kubectl -n myapp-local create secret generic moje-app \
@@ -48,12 +55,26 @@ spec:
     spec:
       securityContext:
         fsGroup: 999
+      initContainers:
+        - name: fix-postgres-permissions
+          image: busybox:1.37
+          command: [sh, -ec]
+          args:
+            - chown -R 999:999 /var/lib/postgresql/data && chmod 700 /var/lib/postgresql/data
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+              subPath: pgdata
       containers:
         - name: postgres
           image: postgres:17.7
           securityContext:
             runAsUser: 999
             runAsGroup: 999
+            appArmorProfile:
+              type: Unconfined
           command: [/usr/local/bin/docker-entrypoint.sh]
           args: [postgres]
           env:
@@ -77,6 +98,8 @@ spec:
         name: data
       spec:
         accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        volumeMode: Filesystem
         resources:
           requests:
             storage: 5Gi
@@ -143,6 +166,8 @@ spec:
         name: data
       spec:
         accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        volumeMode: Filesystem
         resources:
           requests:
             storage: 1Gi
@@ -212,6 +237,8 @@ spec:
         name: data
       spec:
         accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        volumeMode: Filesystem
         resources:
           requests:
             storage: 1Gi
@@ -268,8 +295,8 @@ spec:
               done
       containers:
         - name: backend
-          image: myapp-jpa-server:stable
-          imagePullPolicy: IfNotPresent
+          image: ghcr.io/ahnsys1/myapp-jpa-server:stable
+          imagePullPolicy: Always
           env:
             - name: SPRING_DATASOURCE_URL
               value: jdbc:postgresql://postgres:5432/datatables
@@ -351,8 +378,8 @@ spec:
     spec:
       containers:
         - name: myapp-client
-          image: myapp-client:stable
-          imagePullPolicy: IfNotPresent
+          image: ghcr.io/ahnsys1/myapp-client:stable
+          imagePullPolicy: Always
           # Použij upstream backend z nginx.conf místo DNS resolveru Dockeru.
           command: [sh, -ec]
           args:

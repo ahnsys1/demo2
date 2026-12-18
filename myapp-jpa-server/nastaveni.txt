@@ -1,0 +1,30 @@
+# Lokální K3s s containerd, jeden uzel. Příprava obrazů v Bash:
+cd ~/Desktop/demo2/myapp-jpa-server
+set -o pipefail
+docker build -t myapp-jpa-server:stable .
+docker build -t myapp-client:stable ../myapp-client
+docker save myapp-jpa-server:stable myapp-client:stable | sudo k3s ctr images import -
+
+# !!!!!!!!!!!!!!!!!!!!!!!!!!!!
+# Pouze před prvním nasazením (hesla zachovej po celou dobu existence dat):
+kubectl create namespace myapp-local --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n myapp-local create secret generic moje-app \
+   --from-file=myrealm-realm.json=src/main/resources/keycloak/realm-export.json \
+   --from-file=db=<(openssl rand -hex 32 | tr -d '\n') \
+   --from-file=broker=<(openssl rand -hex 32 | tr -d '\n') \
+   --from-file=admin=<(openssl rand -hex 32 | tr -d '\n')
+
+#docker registry
+kubectl -n myapp-local create secret docker-registry ghcr-secret \
+  --docker-server=ghcr.io \
+  --docker-username=ahnsys1 \
+  --docker-password="$GITHUB_TOKEN"
+
+
+kubectl apply -f moje-app.yml
+kubectl -n myapp-local get pods
+# Po spuštění všech podů nech běžet v samostatných terminálech:
+# kubectl -n myapp-local port-forward svc/keycloak 8180:8080
+# kubectl -n myapp-local port-forward svc/myapp-client 4200:80
+# Otevři http://localhost:4200 (ne 127.0.0.1 kvůli OAuth).
+# Po novém importu stejných tagů: kubectl -n myapp-local rollout restart deploy/backend deploy/myapp-client
