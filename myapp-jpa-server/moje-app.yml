@@ -16,6 +16,7 @@
 # kubectl create namespace myapp-local --dry-run=client -o yaml | kubectl apply -f -
 # kubectl -n myapp-local create secret generic moje-app \
 #   --from-file=myrealm-realm.json=src/main/resources/keycloak/realm-export.json \
+#   --from-file=rabbitmq-definitions.json=src/main/resources/rabbitmq/definitions.json \
 #   --from-file=db=<(openssl rand -hex 32 | tr -d '\n') \
 #   --from-file=broker=<(openssl rand -hex 32 | tr -d '\n') \
 #   --from-file=admin=<(openssl rand -hex 32 | tr -d '\n')
