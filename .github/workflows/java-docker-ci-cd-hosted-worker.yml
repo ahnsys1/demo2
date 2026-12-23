@@ -34,7 +34,7 @@ jobs:
   build-images:
     name: Build and publish Docker images # Název úlohy v přehledu Actions.
     if: github.event_name != 'pull_request' # Nepublikuje image při pull requestu.
-    runs-on: local_runner # Úloha běží na self-hosted runneru.
+    runs-on: [local_runner, self-hosted, Linux, X64] # Štítky runneru, nikoli jeho název.
 
     # Nastavení paralelního sestavení více image.
     strategy:
@@ -98,7 +98,7 @@ jobs:
   deploy:
     needs: build-images
     if: github.ref == 'refs/heads/main'
-    runs-on: self-hosted
+    runs-on: [self-hosted, Linux, X64]
     permissions:
       packages: read
 
