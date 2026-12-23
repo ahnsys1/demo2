@@ -4,6 +4,8 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 
 ## Development server
 
+Use Node.js 26 to match the Docker build. With nvm, run `nvm install` in this directory to select the version from `.nvmrc`.
+
 To start a local development server, run:
 
 ```bash
