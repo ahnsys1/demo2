@@ -80,7 +80,7 @@ jobs:
           images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }} # Plný název image v GHCR.
           # Tagy: stable pro main a canary pro canary_development.
           tags: |
-            type=raw,value=stable,enable=${{ github.ref == 'refs/heads/main' }} # Tag stable pouze na větvi main.
+            type=raw,value=stable,enable=${{ github.ref == 'refs/heads/main' }}
           #  type=raw,value=canary,enable=${{ github.ref == 'refs/heads/canary_development' }} # Tag canary pouze na canary větvi.
 
       # Sestaví image a nahraje ji do GHCR.
@@ -95,29 +95,62 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.name }} # Načte cache Buildx pro tuto image.
           cache-to: type=gha,mode=max,scope=${{ matrix.name }} # Uloží maximum vrstev do GitHub Actions cache.
 
-      - name: Deploy to docker compose
+  deploy:
+    needs: build-images
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+
+    steps:
+      - name: Pull stable images from GHCR over SSH
         uses: appleboy/ssh-action@v1
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
+        #  fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          envs: GHCR_USER,GHCR_TOKEN,OWNER
           script: |
-              cd /home/jan/Desktop/demo2
-              git pull origin main
-              cd myapp-jpa-server
-              docker compose pull
-              docker compose up -d
+            set -eu
+            config_dir=$(mktemp -d)
+            trap 'rm -f "$config_dir/config.json"; rmdir "$config_dir"' EXIT
+            export DOCKER_CONFIG="$config_dir"
+            printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            unset GHCR_TOKEN
+            owner=$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')
+            docker pull "ghcr.io/$owner/myapp-jpa-server:stable"
+            docker pull "ghcr.io/$owner/myapp-client:stable"
+
+      # - name: Deploy to docker compose
+      #   uses: appleboy/ssh-action@v1
+      #   with:
+      #     host: ${{ secrets.DEPLOY_HOST }}
+      #     username: ${{ secrets.DEPLOY_USER }}
+      #     key: ${{ secrets.DEPLOY_SSH_KEY }}
+      #     script: |
+      #         cd /home/jan/Desktop/demo2
+      #         git pull origin main
+      #         cd myapp-jpa-server
+      #         docker compose pull
+      #         docker compose up -d
       
-      - name: Deploy to Kubernetes
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script: |
-            kubectl set image deployment/backend \
-            backend=ghcr.io/${{ github.repository_owner }}/myapp-jpa-server:stable
-            kubectl set image deployment/frontend \
-            frontend=ghcr.io/${{ github.repository_owner }}/myapp-client:stable
-            kubectl rollout status deployment/backend
-            kubectl rollout status deployment/frontend  
+      # - name: Deploy to Kubernetes
+      #   uses: appleboy/ssh-action@v1
+      #   with:
+      #     host: ${{ secrets.DEPLOY_HOST }}
+      #     username: ${{ secrets.DEPLOY_USER }}
+      #     key: ${{ secrets.DEPLOY_SSH_KEY }}
+      #     script: |
+      #       kubectl set image deployment/backend \
+      #       backend=ghcr.io/${{ github.repository_owner }}/myapp-jpa-server:stable
+      #       kubectl set image deployment/frontend \
+      #       frontend=ghcr.io/${{ github.repository_owner }}/myapp-client:stable
+      #       kubectl rollout status deployment/backend
+      #       kubectl rollout status deployment/frontend
+
+
