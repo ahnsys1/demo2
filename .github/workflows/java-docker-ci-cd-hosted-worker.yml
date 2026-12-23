@@ -98,7 +98,7 @@ jobs:
   deploy:
     needs: build-images
     if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [local_runner, self-hosted, Linux, X64]
     permissions:
       packages: read
 
