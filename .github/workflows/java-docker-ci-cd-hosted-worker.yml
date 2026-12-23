@@ -17,6 +17,8 @@ on:
   # Umožňuje ruční spuštění z karty Actions v GitHubu.
   workflow_dispatch:
 
+
+
 # Oprávnění tokenu GITHUB_TOKEN pro celý workflow.
 permissions:
   contents: read # Umožňuje checkout a čtení zdrojového kódu.
@@ -58,6 +60,13 @@ jobs:
       # Stáhne zdrojový kód repozitáře na runner.
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Prepare isolated Docker config
+        run: |
+          DOCKER_HOST_URL="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"
+          mkdir -p "${RUNNER_TEMP}/.docker"
+          echo "DOCKER_HOST=${DOCKER_HOST_URL}" >> "$GITHUB_ENV"
+          echo "DOCKER_CONFIG=${RUNNER_TEMP}/.docker" >> "$GITHUB_ENV"
 
       # Připraví Docker Buildx pro sestavení image.
       - name: Set up Docker Buildx
