@@ -127,6 +127,8 @@ jobs:
           envs: GHCR_USER,GHCR_TOKEN,OWNER
           script: |
             set -eu
+            DOCKER_HOST_URL=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+            export DOCKER_HOST="$DOCKER_HOST_URL"
             config_dir=$(mktemp -d)
             trap 'rm -f "$config_dir/config.json"; rmdir "$config_dir"' EXIT
             export DOCKER_CONFIG="$config_dir"
